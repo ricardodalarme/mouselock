@@ -50,5 +50,3 @@ among them [danifuuu](https://github.com/mxrlkn/mouselock/pull/23),
 [cddqssc](https://github.com/cddqssc/mouselock),
 [JamieJ5926](https://github.com/JamieJ5926/mouselock) and
 [benburkhart1](https://github.com/benburkhart1/mouselock).
-
-Released under the [MIT License](license).
