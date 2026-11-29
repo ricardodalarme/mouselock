@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Lint
+        run: swift format lint --strict --recursive Mouselock Packages/MouselockKit/Package.swift Packages/MouselockKit/Sources Packages/MouselockKit/Tests
+      - name: Test
+        run: swift test --package-path Packages/MouselockKit
+      - name: Package
+        run: scripts/build-dmg.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Mouselock
+          path: dist/Mouselock.dmg
+          if-no-files-found: error
