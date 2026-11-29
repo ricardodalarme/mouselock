@@ -11,7 +11,7 @@
   <br>
   Keep the mouse cursor inside your game on macOS, even with multiple displays.
   <br>
-  <img src="screenshot.png" width="630" alt="Mouselock's settings windows"/>
+  <img src="screenshot.png" width="820" alt="Mouselock's settings windows"/>
 </p>
 
 ## Features
