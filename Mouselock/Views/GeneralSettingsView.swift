@@ -7,10 +7,6 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         Form {
-            if model.status == .needsPermission {
-                PermissionSection()
-            }
-
             Section("Locked Area") {
                 Picker("Size", selection: $model.settings.areaMode) {
                     Text("Whole display").tag(AreaMode.wholeDisplay)
@@ -57,23 +53,4 @@ struct GeneralSettingsView: View {
 extension FormatStyle where Self == IntegerFormatStyle<Int> {
     /// Resolutions are written without digit grouping.
     fileprivate static var pixels: Self { .number.grouping(.never) }
-}
-
-private struct PermissionSection: View {
-    var body: some View {
-        Section {
-            Label(
-                "Mouselock needs Accessibility access to keep the cursor in place.",
-                systemImage: "exclamationmark.triangle.fill"
-            )
-            Button("Open Accessibility Settings…") {
-                AccessibilityPermission.request()
-                AccessibilityPermission.openSystemSettings()
-            }
-        } footer: {
-            Text(
-                "If Mouselock is already switched on there, remove it from the list and add it again."
-            )
-        }
-    }
 }

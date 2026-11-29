@@ -1,167 +1,62 @@
-import ApplicationServices
-import CoreGraphics
-import Foundation
-import Synchronization
+import AppKit
 
-/// Keeps the cursor inside a rectangle using an active event tap.
-///
-/// The tap sees every mouse event before apps do, so a click can never land
-/// outside the area. It runs on its own thread, because a slow callback delays
-/// mouse input for the whole system. While nothing is locked the tap is disabled
-/// and costs nothing.
-///
-/// Creating one requires Accessibility access. Call ``invalidate()`` when done,
-/// and as soon as that access is revoked.
+/// Keeps the cursor inside a rectangle by watching mouse movement and warping the
+/// cursor. Input itself is never intercepted or altered, and no special access is
+/// needed.
+@MainActor
 public final class CursorConfiner {
-    private let handler: ConfinementHandler
-    private let tap: EventTap
+    private var rect: CGRect?
+    private var steering = CursorSteering()
+    private var monitor: Any?
 
-    /// Returns `nil` if the system refuses to create the event tap.
-    public init?() {
-        let handler = ConfinementHandler(warp: Self.warp)
-        guard let tap = EventTap(handler: handler) else { return nil }
-        self.handler = handler
-        self.tap = tap
-    }
+    public init() {}
 
     /// Confines the cursor to `rect`, edges included, or releases it when `nil`.
+    /// `rect` is in Quartz global coordinates.
     public func confine(to rect: CGRect?) {
-        let previous = handler.bounds.withLock { bounds in
-            defer { bounds = rect }
-            return bounds
-        }
-        guard previous != rect else { return }
+        guard rect != self.rect else { return }
+        self.rect = rect
 
-        tap.setEnabled(rect != nil)
-
-        // Pull the cursor in now rather than on its next movement.
-        if let rect, let location = CGEvent(source: nil)?.location {
-            let target = LockGeometry.clamp(location, to: rect)
-            if target != location { Self.warp(to: target) }
-        }
-    }
-
-    public func invalidate() {
-        handler.bounds.withLock { $0 = nil }
-        tap.invalidate()
-    }
-
-    deinit {
-        tap.invalidate()
-    }
-
-    @Sendable private static func warp(to point: CGPoint) {
-        CGWarpMouseCursorPosition(point)
-        // A warp makes macOS ignore the mouse for a quarter of a second, which
-        // shows up as stutter. Re-associating cancels that pause.
-        CGAssociateMouseAndMouseCursorPosition(1)
-    }
-}
-
-/// The work done for each event, separate from the tap so it can be tested.
-final class ConfinementHandler: Sendable {
-    let bounds = Mutex<CGRect?>(nil)
-    private let warp: @Sendable (CGPoint) -> Void
-
-    init(warp: @escaping @Sendable (CGPoint) -> Void) {
-        self.warp = warp
-    }
-
-    /// Moves `event` inside the bounds if needed. Events already inside are left
-    /// untouched, which keeps high polling rate mice smooth.
-    func confine(_ event: CGEvent) {
-        guard let rect = bounds.withLock({ $0 }) else { return }
-        let location = event.location
-        let target = LockGeometry.clamp(location, to: rect)
-        guard target != location else { return }
-        event.location = target
-        warp(target)
-    }
-}
-
-/// An event tap and the thread that services it.
-///
-/// `@unchecked Sendable`: both stored properties are immutable, and the Core
-/// Foundation functions used on `port` are thread safe.
-private final class EventTap: @unchecked Sendable {
-    private static let eventTypes: [CGEventType] = [
-        .mouseMoved,
-        .leftMouseDown, .leftMouseUp, .leftMouseDragged,
-        .rightMouseDown, .rightMouseUp, .rightMouseDragged,
-        .otherMouseDown, .otherMouseUp, .otherMouseDragged,
-        .scrollWheel,
-    ]
-
-    /// Passed to the C callback. Owned by the tap's thread, so it outlives every
-    /// callback.
-    private final class Context: @unchecked Sendable {
-        let handler: ConfinementHandler
-        /// Written once, before the thread that reads it starts.
-        var port: CFMachPort?
-
-        init(handler: ConfinementHandler) {
-            self.handler = handler
-        }
-    }
-
-    private let port: CFMachPort
-
-    init?(handler: ConfinementHandler) {
-        let context = Context(handler: handler)
-        let mask = Self.eventTypes.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
-
-        guard
-            let port = CGEvent.tapCreate(
-                tap: .cghidEventTap,
-                place: .headInsertEventTap,
-                options: .defaultTap,
-                eventsOfInterest: mask,
-                callback: { _, type, event, userInfo in
-                    guard let userInfo else { return Unmanaged.passUnretained(event) }
-                    let context = Unmanaged<Context>.fromOpaque(userInfo).takeUnretainedValue()
-                    if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-                        // Never revive a tap without permission: that can freeze
-                        // all mouse input.
-                        if let port = context.port,
-                            context.handler.bounds.withLock({ $0 != nil }),
-                            AXIsProcessTrusted()
-                        {
-                            CGEvent.tapEnable(tap: port, enable: true)
-                        }
-                    } else {
-                        context.handler.confine(event)
-                    }
-                    return Unmanaged.passUnretained(event)
-                },
-                userInfo: Unmanaged.passUnretained(context).toOpaque()
-            )
-        else { return nil }
-
-        CGEvent.tapEnable(tap: port, enable: false)
-        context.port = port
-        self.port = port
-
-        let thread = Thread { [self, context] in
-            // `nil` if the port was invalidated before this thread got going.
-            guard let source = CFMachPortCreateRunLoopSource(nil, self.port, 0) else { return }
-            CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
-            // Wake once a second to notice invalidation.
-            while CFMachPortIsValid(self.port) {
-                CFRunLoopRunInMode(.defaultMode, 1, false)
+        if rect == nil {
+            stopMonitoring()
+        } else if monitor == nil {
+            monitor = NSEvent.addGlobalMonitorForEvents(
+                matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
+            ) { [weak self] event in
+                self?.steer(event)
             }
-            withExtendedLifetime(context) {}
         }
-        thread.name = "Mouselock event tap"
-        thread.qualityOfService = .userInteractive
-        thread.start()
     }
 
-    func setEnabled(_ enabled: Bool) {
-        CGEvent.tapEnable(tap: port, enable: enabled)
+    private func steer(_ event: NSEvent) {
+        guard let rect else { return }
+        // A global monitor reports AppKit screen coordinates, whose y axis starts
+        // at the bottom of the main display.
+        let mainDisplayHeight = CGDisplayBounds(CGMainDisplayID()).height
+        let location = CGPoint(
+            x: event.locationInWindow.x,
+            y: mainDisplayHeight - event.locationInWindow.y
+        )
+        guard
+            let target = steering.target(
+                location: location,
+                delta: CGVector(dx: event.deltaX, dy: event.deltaY),
+                timestamp: event.timestamp,
+                in: rect
+            )
+        else { return }
+
+        CGWarpMouseCursorPosition(target)
+        steering.didWarp(at: ProcessInfo.processInfo.systemUptime)
     }
 
-    func invalidate() {
-        CGEvent.tapEnable(tap: port, enable: false)
-        CFMachPortInvalidate(port)
+    private func stopMonitoring() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        steering = CursorSteering()
+    }
+
+    isolated deinit {
+        stopMonitoring()
     }
 }

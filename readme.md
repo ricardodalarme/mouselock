@@ -25,7 +25,7 @@ there.
 - Opens at login if you like.
 
 The menu bar icon shows what is going on: a filled mouse (locked), an outlined
-one (free), a faded one (paused), or a warning triangle (permission missing).
+one (free) or a faded one (paused).
 
 <p align="center">
   <img src="screenshot.png" width="720" alt="Mouselock's General and Apps settings"/>
@@ -42,12 +42,6 @@ macOS 15 or later, on Apple silicon or Intel.
    and drag Mouselock into Applications.
 2. The app is not notarized. If macOS refuses to open it, go to **System
    Settings → Privacy & Security** and choose **Open Anyway**.
-3. Grant access under **System Settings → Privacy & Security → Accessibility**.
-   Mouselock needs it to hold the cursor in place, and starts working as soon as
-   it is granted.
-
-If Mouselock is switched on in that list but still asks for access (typical after
-updating), remove it with the **−** button and add it again.
 
 ## Tips
 
@@ -57,7 +51,7 @@ updating), remove it with the **−** button and add it again.
 
 Mouselock was created by [mxrlkn](https://github.com/mxrlkn/mouselock). The
 rewrite draws on ideas and fixes from the community's pull requests and forks,
-among them [sensitiky](https://github.com/mxrlkn/mouselock/pull/24),
+among them [danifuuu](https://github.com/mxrlkn/mouselock/pull/23),
 [hgthaii](https://github.com/hgthaii/cage),
 [gavinfehl](https://github.com/gavinfehl/mouselock),
 [dylanmedlin](https://github.com/dylanmedlin/mouselock),

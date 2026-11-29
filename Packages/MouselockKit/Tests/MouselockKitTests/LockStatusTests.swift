@@ -12,14 +12,12 @@ struct LockStatusTests {
     private func status(
         _ settings: LockSettings = LockSettings(),
         paused: Bool = false,
-        permission: Bool = true,
         frontmost: AppIdentity?,
         ownApp: Bool = false
     ) -> LockStatus {
         LockStatus.resolve(
             settings: settings,
             isPaused: paused,
-            hasPermission: permission,
             frontmost: frontmost,
             isOwnAppFrontmost: ownApp
         )
@@ -60,10 +58,6 @@ struct LockStatusTests {
         let process = AppIdentity(bundleIdentifier: nil, executablePath: path)
 
         #expect(status(settings, frontmost: process) == .locked(.app(name: "Wine game")))
-    }
-
-    @Test func `missing permission outranks everything`() {
-        #expect(status(paused: true, permission: false, frontmost: game) == .needsPermission)
     }
 
     @Test func `pausing releases the lock`() {

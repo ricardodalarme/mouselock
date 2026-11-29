@@ -4,10 +4,8 @@ import MouselockKit
 /// The app icon's mouse, drawn as a template image so the menu bar can tint it.
 /// Filled while locked, outlined while free and faded while paused.
 enum MenuBarIcon {
-    static func image(for status: LockStatus) -> NSImage? {
+    static func image(for status: LockStatus) -> NSImage {
         switch status {
-        case .needsPermission:
-            NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
         case .paused:
             mouse(filled: false, opacity: 0.4)
         case .waiting:

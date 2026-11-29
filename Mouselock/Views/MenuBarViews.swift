@@ -6,7 +6,7 @@ struct MenuBarLabel: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        Image(nsImage: MenuBarIcon.image(for: model.status) ?? NSImage())
+        Image(nsImage: MenuBarIcon.image(for: model.status))
             .accessibilityLabel(Text("Mouselock: \(Text(model.status.title))"))
             .task {
                 model.openSettingsAction = { openSettings() }
@@ -19,10 +19,6 @@ struct MenuContent: View {
 
     var body: some View {
         Text(model.status.title)
-
-        if model.status == .needsPermission {
-            Button("Grant Access…") { model.showSettings() }
-        }
 
         Button(model.isPaused ? "Resume" : "Pause") { model.isPaused.toggle() }
             .keyboardShortcut(

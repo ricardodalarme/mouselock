@@ -1,7 +1,5 @@
 /// What Mouselock is doing right now, and why.
 public enum LockStatus: Equatable, Sendable {
-    /// Accessibility access is missing, so the cursor cannot be confined.
-    case needsPermission
     case paused
     /// Ready, but nothing calls for a lock.
     case waiting
@@ -20,11 +18,9 @@ public enum LockStatus: Equatable, Sendable {
     public static func resolve(
         settings: LockSettings,
         isPaused: Bool,
-        hasPermission: Bool,
         frontmost: AppIdentity?,
         isOwnAppFrontmost: Bool
     ) -> LockStatus {
-        if !hasPermission { return .needsPermission }
         if isPaused { return .paused }
         if isOwnAppFrontmost { return .waiting }
         if let frontmost,

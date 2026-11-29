@@ -31,7 +31,7 @@ final class AppModel {
     }
 
     @ObservationIgnored private let store = SettingsStore()
-    @ObservationIgnored private var confiner: CursorConfiner?
+    @ObservationIgnored private let confiner = CursorConfiner()
     @ObservationIgnored private var lockedDisplayID: Display.ID?
     @ObservationIgnored private var hotKey: GlobalHotKey?
     @ObservationIgnored private var activationObserver: (any NSObjectProtocol)?
@@ -60,18 +60,12 @@ final class AppModel {
             MainActor.assumeIsolated { self?.refresh() }
         }
 
-        // Everything else has no reliable notification: Accessibility access,
-        // moved windows and rearranged displays.
+        // Moved windows and rearranged displays have no reliable notification.
         monitoring = Task { [weak self] in
             while !Task.isCancelled {
                 self?.refresh()
                 try? await Task.sleep(for: .milliseconds(500))
             }
-        }
-
-        if !AccessibilityPermission.isGranted {
-            AccessibilityPermission.request()
-            showSettings()
         }
     }
 
@@ -80,8 +74,7 @@ final class AppModel {
         if let activationObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(activationObserver)
         }
-        confiner?.invalidate()
-        confiner = nil
+        confiner.confine(to: nil)
     }
 
     func showSettings() {
@@ -108,7 +101,6 @@ final class AppModel {
         var newStatus = LockStatus.resolve(
             settings: settings,
             isPaused: isPaused,
-            hasPermission: updateConfiner(),
             frontmost: application.map(AppIdentity.init),
             isOwnAppFrontmost: application == .current
         )
@@ -137,7 +129,7 @@ final class AppModel {
             lockedDisplayID = nil
         }
 
-        confiner?.confine(to: area)
+        confiner.confine(to: area)
 
         if newStatus != status {
             logger.info("Status: \(String(describing: newStatus), privacy: .public)")
@@ -155,18 +147,6 @@ final class AppModel {
         return apps.values.sorted {
             ($0.name.localizedLowercase, $0.id) < ($1.name.localizedLowercase, $1.id)
         }
-    }
-
-    /// Creates or discards the confiner as Accessibility access comes and goes.
-    /// Returns whether the cursor can be confined.
-    private func updateConfiner() -> Bool {
-        guard AccessibilityPermission.isGranted else {
-            confiner?.invalidate()
-            confiner = nil
-            return false
-        }
-        if confiner == nil { confiner = CursorConfiner() }
-        return confiner != nil
     }
 }
 
