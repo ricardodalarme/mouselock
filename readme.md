@@ -5,14 +5,14 @@
 </h1>
 
 <p align="center">
-  Lock the mouse cursor to an area of the screen on macOS, from the menu bar.
+  <a href="https://github.com/ricardodalarme/mouselock/releases/latest">
+    <img src="https://img.shields.io/github/v/release/ricardodalarme/mouselock" alt="Latest release"/>
+  </a>
+  <br>
+  Keep the mouse cursor inside your game on macOS, even with multiple displays.
+  <br>
+  <img src="screenshot.png" width="630" alt="Mouselock's settings windows"/>
 </p>
-
-## Why?
-
-In League of Legends (and other games), the cursor is not held inside the game
-in borderless mode, especially with more than one display. Mouselock keeps it
-there.
 
 ## Features
 
@@ -27,10 +27,6 @@ there.
 The menu bar icon shows what is going on: a filled mouse (locked), an outlined
 one (free) or a faded one (paused).
 
-<p align="center">
-  <img src="screenshot.png" width="720" alt="Mouselock's General and Apps settings"/>
-</p>
-
 ## Requirements
 
 macOS 15 or later, on Apple silicon or Intel.
@@ -42,10 +38,6 @@ macOS 15 or later, on Apple silicon or Intel.
    and drag Mouselock into Applications.
 2. The app is not notarized. If macOS refuses to open it, go to **System
    Settings → Privacy & Security** and choose **Open Anyway**.
-
-## Tips
-
-- [LinearMouse](https://linearmouse.org) removes mouse acceleration.
 
 ## Credits
 
