@@ -24,8 +24,12 @@ there.
 - <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>L</kbd> pauses and resumes from anywhere.
 - Opens at login if you like.
 
-The menu bar icon shows what is going on: a closed lock (locked), an open lock
-(free), a pause sign, or a warning triangle (permission missing).
+The menu bar icon shows what is going on: a filled mouse (locked), an outlined
+one (free), a faded one (paused), or a warning triangle (permission missing).
+
+<p align="center">
+  <img src="screenshot.png" width="720" alt="Mouselock's General and Apps settings"/>
+</p>
 
 ## Requirements
 
@@ -44,44 +48,6 @@ macOS 15 or later, on Apple silicon or Intel.
 
 If Mouselock is switched on in that list but still asks for access (typical after
 updating), remove it with the **−** button and add it again.
-
-### Upgrading from 0.x
-
-Your resolution and activation choices are imported. Accessibility access is new,
-so you will be asked for it once.
-
-## Using it
-
-Click the menu bar icon to choose where the cursor locks. For League of Legends,
-the entry that ships with the app covers matches only, not the launcher. To add
-another game, start it and pick it under **Add Running App**.
-
-While Mouselock's own settings are in front, the cursor is always free. If a
-custom area keeps you away from the menu bar, switch apps or press
-<kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>L</kbd>.
-
-## Development
-
-Open `Mouselock.xcodeproj` with Xcode 26 or later.
-
-| Path                    | Contents                                              |
-| ----------------------- | ----------------------------------------------------- |
-| `Mouselock/`            | The app: SwiftUI views, app model, system integration |
-| `Packages/MouselockKit` | Lock rules, geometry, settings and the event tap      |
-| `Config/`               | Build settings and local signing overrides            |
-| `scripts/`              | Packaging                                             |
-
-```sh
-swift test --package-path Packages/MouselockKit   # tests
-swift format --in-place --recursive Mouselock Packages/MouselockKit  # format
-scripts/build-dmg.sh                              # package a release
-```
-
-Builds are ad-hoc signed, so macOS forgets Accessibility access after every
-rebuild. [`Config/Mouselock.xcconfig`](Config/Mouselock.xcconfig) explains how to
-sign with your own certificate instead.
-
-Pushing a `v*` tag drafts a release with the disk image attached.
 
 ## Tips
 
