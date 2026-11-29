@@ -6,7 +6,7 @@ struct MenuBarLabel: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        Image(systemName: model.status.symbol)
+        Image(nsImage: MenuBarIcon.image(for: model.status) ?? NSImage())
             .accessibilityLabel(Text("Mouselock: \(Text(model.status.title))"))
             .task {
                 model.openSettingsAction = { openSettings() }

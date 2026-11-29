@@ -11,13 +11,4 @@ extension LockStatus {
         case .locked(.app(let name)): "Locked for \(name)"
         }
     }
-
-    var symbol: String {
-        switch self {
-        case .needsPermission: "exclamationmark.triangle"
-        case .paused: "pause.circle"
-        case .waiting: "lock.open"
-        case .locked: "lock.fill"
-        }
-    }
 }
